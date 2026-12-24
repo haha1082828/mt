@@ -1,3 +1,15 @@
+# al_nome_aliado <nome>: o nome (linha inteira) esta em allies.txt?
+al_nome_aliado() {
+    [ -n "$1" ] && grep -q -x -F -- "$1" "$TMP/allies.txt" 2>/dev/null
+}
+# al_alvo_aliado <html>: o alvo atual e aliado (por nome ou por cla)?
+al_alvo_aliado() {
+    _aa_n=`grep -o -E '([[:upper:]][[:lower:]]{0,15}( [[:upper:]][[:lower:]]{0,13})?)[[:space:]][^[:alnum:]]s' "$1" 2>/dev/null | sed -n 's,\ [<]s,,;s,\ ,_,;2p'`
+    al_nome_aliado "$_aa_n" && return 0
+    _aa_c=`cat CLAN 2>/dev/null`
+    [ -n "$_aa_c" ] && grep -q -F -- "$_aa_c" "$TMP/callies.txt" 2>/dev/null
+}
+
 altars_fight() {
   cd "$TMP" || return 1
   apply_event altars
@@ -79,7 +91,7 @@ altars_fight() {
          awk -v rhp="$(cat RHP)" -v enh="$(cat HP2)" 'BEGIN { exit !(rhp < enh) }' || \
          awk -v latk="$(($(date +%s) - $(cat last_atk)))" -v atktime="$LA" 'BEGIN { exit !(latk >= atktime) }' && \
          ! grep -q -o 'txt smpl grey' "$TMP/src.html" && \
-         grep -q -o "$(cat CLAN)" "$TMP/callies.txt"; then
+         [ -s ATKRND ] && al_alvo_aliado "$TMP/src.html"; then
       (
         run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/src.html"
       ) </dev/null > /dev/null 2>&1 &

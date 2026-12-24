@@ -78,7 +78,7 @@ clancoliseum_fight() {
          awk -v rhp="$(cat RHP)" -v enh="$(cat ENH)" 'BEGIN { exit !(rhp < enh) }' || \
          awk -v latk="$(($(date +%s) - $(cat last_atk)))" -v atktime="$LA" 'BEGIN { exit !(latk >= atktime) }' && \
          ! grep -q -o 'txt smpl grey' "$src_ram" && \
-         grep -q -o "$(cat CLAN)" "$TMP/callies.txt"; then
+         [ -s ATKRND ] && al_alvo_aliado "$src_ram"; then
       (
         run_curl_exec "${URL}$(cat ATKRND)" > "$src_ram"
       ) </dev/null > /dev/null 2>&1 &

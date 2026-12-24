@@ -78,7 +78,7 @@ clandmgfight_fight() {
          awk -v rhp="$(cat RHP)" -v enh="$(cat HP2)" 'BEGIN { exit !(rhp < enh) }' || \
          awk -v latk="$(($(date +%s) - $(cat last_atk)))" -v atktime="$LA" 'BEGIN { exit !(latk >= atktime) }' && \
          ! grep -q -o 'txt smpl grey' "$TMP/SRC" && \
-         grep -q -o "$(cat CLAN)" "$TMP/callies.txt"; then
+         [ -s ATKRND ] && al_alvo_aliado "$TMP/SRC"; then
       (
         run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/SRC"
       ) </dev/null > /dev/null 2>&1 &

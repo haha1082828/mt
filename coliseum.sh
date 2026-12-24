@@ -149,6 +149,15 @@ coliseum_fight() {
                 cl_access
                 last_atk=$now
 
+            elif [ "$time_since_last_atk" -ge "$LA" ] && [ -n "$ATKRND" ] && \
+                 ! grep -q -o 'txt smpl grey' "$src_ram" && al_nome_aliado "$USER"; then
+                (
+                    run_curl_exec "${URL}${ATKRND}" > "$src_ram"
+                ) </dev/null > /dev/null 2>&1 &
+                time_exit 17
+                cl_access
+                last_atk=$now
+
             elif awk -v latk="$time_since_last_atk" -v atktime="$LA" 'BEGIN { exit !(latk >= atktime) }'; then
                 (
                     run_curl_exec "${URL}${ATK}" > "$src_ram"

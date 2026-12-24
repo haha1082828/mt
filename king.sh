@@ -1,3 +1,18 @@
+# King: aliado e SOMENTE quem e do meu proprio cla (lista separada: king_cla.txt)
+al_king_carregar() {
+    [ -n "$CLD" ] || clan_id 2>/dev/null
+    [ -n "$CLD" ] || { printf "King: nao identifiquei meu cla\n"; return 1; }
+    : > "$TMP/king_cla.novo"
+    al_members_clan "$CLD" "$TMP/king_cla.novo"
+    # se a leitura falhar, mantem a lista anterior
+    [ -s "$TMP/king_cla.novo" ] && mv "$TMP/king_cla.novo" "$TMP/king_cla.txt"
+    printf "King: %s membros do meu cla\n" "$(grep -c . "$TMP/king_cla.txt" 2>/dev/null)"
+}
+al_king_aliado() {
+    _kn=`cat USER 2>/dev/null`
+    [ -n "$_kn" ] && grep -q -x -F -- "$_kn" "$TMP/king_cla.txt" 2>/dev/null
+}
+
 king_fight() {
   cd "$TMP" || return 1
   LA=4
@@ -129,7 +144,7 @@ king_fight() {
              awk -v rhp="$RHP" -v enh="${_hp2at:-0}" 'BEGIN { exit !(rhp < enh) }' || \
              [ $(( _agora - _last_atk )) -ge "$LA" ] && \
              ! grep -q -o 'txt smpl grey' "$TMP/SRC" && \
-             grep -q -o "`cat USER`" allies.txt 2>/dev/null && [ -s ATKRND ]; then
+             al_king_aliado && [ -s ATKRND ]; then
             (
               run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/SRC"
             ) </dev/null > /dev/null 2>&1 &
@@ -138,7 +153,7 @@ king_fight() {
             _last_atk=`date +%s`; echo "$_last_atk" > last_atk
           fi
           
-          if [ -s ATK ]; then
+          if [ -s ATK ] && ! { [ -s ATKRND ] && al_king_aliado; }; then
             (
               run_curl_exec "${URL}$(cat ATK)" > "$TMP/SRC"
             ) </dev/null > /dev/null 2>&1 &
@@ -195,6 +210,12 @@ king_fight() {
             time_exit 17
             cl_access
           fi
+        elif [ -s ATKRND ] && al_king_aliado; then
+          (
+            run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/SRC"
+          ) </dev/null > /dev/null 2>&1 &
+          time_exit 17
+          cl_access
         elif [ -s ATK ]; then
           (
             run_curl_exec "${URL}$(cat ATK)" > "$TMP/SRC"
@@ -236,6 +257,7 @@ king_fight() {
 king_start() {
   case `date +%H:%M` in
   (12:2[5-9]|16:2[5-9]|22:2[5-9])
+    al_king_carregar
     (
       run_curl_exec "$URL/king/enterGame" > "$TMP/SRC"
     ) </dev/null > /dev/null 2>&1 &

@@ -33,6 +33,16 @@ _bl_log() {
 }
 
 use_blessing() {
+    # Um processo por vez: impede compras simultaneas da mesma conta
+    _bl_lk="$TMP/blessing.lock"
+    find "$_bl_lk" -maxdepth 0 -mmin +5 -exec rmdir {} \; 2>/dev/null
+    mkdir "$_bl_lk" 2>/dev/null || return 3
+    _bl_comprar; _bl_rc=$?
+    rmdir "$_bl_lk" 2>/dev/null
+    return $_bl_rc
+}
+
+_bl_comprar() {
     load_config
     [ "${FUNC_use_blessing:-n}" = "y" ] || { _bl_log "desligada (FUNC_use_blessing=${FUNC_use_blessing:-vazio})"; return 3; }
 
@@ -73,7 +83,8 @@ use_blessing() {
     # seja reiniciado no meio, nao existe segunda compra dentro de 72h.
     printf '%s' "$_bl_agora" > "$TMP/last_blessing" 2>/dev/null
     BLESSING_ALLOW=1
-    fetch_page "$_bl_cl"
+    # Pedido UNICO: fetch_page reenviaria em caso de falha e compraria de novo
+    run_curl "${URL}${_bl_cl}" > "$TMP/EFFSHOP" 2>/dev/null
     BLESSING_ALLOW=0
     printf "Bencao comprada (proxima em 72h)\n"
     _bl_log "comprada"

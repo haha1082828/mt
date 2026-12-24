@@ -34,7 +34,7 @@ king_fight() {
     read -r _fullat < FULL 2>/dev/null
     HLHP=$(awk -v ush="${_fullat:-0}" -v hper="$HPER" 'BEGIN { printf "%.0f", ush * hper / 100 }')
     
-    grep -o -E '([[:upper:]][[:lower:]]{0,15}( [[:upper:]][[:lower:]]{0,13})?)[[:space:]][^[:alnum:][:space:]]' "$src" | sed -n 's,\ [<]s,,;s,\ ,_,;2p' > USER 2>/dev/null
+    grep -o -E '([[:upper:]][[:lower:]]{0,15}( [[:upper:]][[:lower:]]{0,13})?)[[:space:]][^[:alnum:][:space:]]' "$src" | sed -n 's/[[:space:]][^[:alnum:][:space:]]$//;s/ /_/g;2p' > USER 2>/dev/null
     
     grep -o -E '(/king/dodge/?[?]r[=][0-9]+)' "$src" | sed -n 1p > DODGE 2>/dev/null
     grep -o -E '(/king/heal/?[?]r[=][0-9]+)' "$src" | sed -n 1p > HEAL 2>/dev/null

@@ -70,13 +70,23 @@ server_tag()    { case "$1" in 1) echo "BR" ;; esac; }
 server_scheme() { echo "https"; }
 
 # Menu dos clas alvo (independente dos aliados)
-alvos_menu() {
-    _af="$HOME/.twm/clas_alvo.txt"
+alvos_nome_cla() {   # $1 = id -> nome salvo (ou so o id)
+    _nc=`sed -n "s/^$1 //p" "$HOME/.twm/clas_nomes.txt" 2>/dev/null | tail -n1`
+    printf '%s' "${_nc:-nome ainda nao lido}"
+}
+alvos_mostrar() {   # $1 = arquivo de ids
+    if [ -s "$1" ]; then
+        for _mi in `cat "$1"`; do printf "   • %s (ID %s)\n" "$(alvos_nome_cla "$_mi")" "$_mi"; done
+    else
+        printf "   Nenhum clã.\n"
+    fi
+}
+alvos_lista() {   # $1 = ids  $2 = nomes dos membros  $3 = titulo
     mkdir -p "$HOME/.twm"
     clear
-    printf "🎯 CLÃS ALVO (Torneio de clãs e Coliseu do clã)\n\n"
-    if [ -s "$_af" ]; then printf "Atuais: %s\n" "$(tr '\n' ' ' < "$_af")"; else printf "Nenhum clã alvo.\n"; fi
-    printf "\n  a  adicionar\n  r  reler membros\n  x  limpar todos\n  0  voltar\n\nEscolha: "
+    printf "🎯 %s\n\n" "$3"
+    alvos_mostrar "$1"
+    printf "\n  a  adicionar\n  r  reler membros e nomes\n  x  limpar todos\n  0  voltar\n\nEscolha: "
     read -r _aop
     case "$_aop" in
         a|A)
@@ -87,38 +97,72 @@ alvos_menu() {
             if [ -z "$_anv" ]; then
                 printf "❌ Nenhum link válido. Nada mudou.\n"
             else
-                { cat "$_af" 2>/dev/null; printf '%s\n' "$_anv"; } | grep -E '^[0-9]+$' | sort -u > "$_af.tmp" && mv "$_af.tmp" "$_af"
-                printf "✅ Alvos: %s\n" "$(tr '\n' ' ' < "$_af")"
-                printf "Agora use r para ler os membros.\n"
+                { cat "$1" 2>/dev/null; printf '%s\n' "$_anv"; } | grep -E '^[0-9]+$' | sort -u > "$1.tmp" && mv "$1.tmp" "$1"
+                printf "✅ Salvo. Agora use r para ler nomes e membros.\n"
             fi
             aliados_pausa ;;
         r|R)
-            if [ ! -s "$_af" ]; then
-                printf "❌ Nenhum clã alvo cadastrado.\n"
+            if [ ! -s "$1" ]; then
+                printf "❌ Nenhum clã cadastrado.\n"
             else
-                _an="$HOME/.twm/alvos_nomes.txt"; : > "$_an.novo"; _afalha=0
-                for _aid in `cat "$_af"`; do
-                    printf "🔎 clã %s: lendo membros...\n" "$_aid"
+                : > "$2.novo"; _afalha=0
+                for _aid in `cat "$1"`; do
+                    _anome=`aliados_http "/clan/$_aid" | grep -o -E '<title>[^<]{1,40}' | head -n1 | sed 's/<title>//'`
+                    [ -n "$_anome" ] && printf '%s %s\n' "$_aid" "$_anome" >> "$HOME/.twm/clas_nomes.txt"
+                    printf "🔎 %s: lendo membros...\n" "$(alvos_nome_cla "$_aid")"
                     aliados_membros_cla "$_aid" "$HOME/.twm/alvos_membros_$_aid.txt"
                     if [ -s "$HOME/.twm/alvos_membros_$_aid.txt" ]; then
-                        cat "$HOME/.twm/alvos_membros_$_aid.txt" >> "$_an.novo"
+                        cat "$HOME/.twm/alvos_membros_$_aid.txt" >> "$2.novo"
                     else
                         _afalha=1
                     fi
                 done
                 if [ "$_afalha" = 0 ]; then
-                    sort -u "$_an.novo" > "$_an"
-                    printf "✅ %s nomes salvos.\n" "$(grep -c . "$_an")"
+                    sort -u "$2.novo" > "$2"
+                    printf "✅ %s nomes salvos.\n" "$(grep -c . "$2")"
                 else
                     printf "❌ Um clã não foi lido. Mantive a lista anterior.\n"
                 fi
-                rm -f "$_an.novo"
-                unset _an _aid _afalha
+                rm -f "$2.novo"
             fi
             aliados_pausa ;;
-        x|X) rm -f "$_af" "$HOME/.twm/alvos_nomes.txt"; printf "✅ Clãs alvo removidos.\n"; aliados_pausa ;;
+        x|X) rm -f "$1" "$2"; printf "✅ Removidos.\n"; aliados_pausa ;;
     esac
-    unset _af _aop _araw _al _anv
+    unset _aop _araw _al _anv _aid _anome _afalha
+}
+alvos_king_nomes() {
+    _kf="$HOME/.twm/king_prio_nomes.txt"
+    mkdir -p "$HOME/.twm"
+    clear
+    printf "👑 Inimigos prioritários no KING\n\n"
+    if [ -s "$_kf" ]; then tr '_' ' ' < "$_kf" | sed 's/^/   • /'; else printf "   Nenhum nome.\n"; fi
+    printf "\n  a  adicionar nomes\n  x  limpar todos\n  0  voltar\n\nEscolha: "
+    read -r _kop
+    case "$_kop" in
+        a|A)
+            printf "Um nome por linha, igual ao do jogo. Linha vazia para terminar:\n"
+            while IFS= read -r _kl; do
+                [ -z "$_kl" ] && break
+                printf '%s\n' "$_kl" | sed 's/\r//g;s/^ *//;s/ *$//;s/  */_/g' | grep -v '^$' >> "$_kf"
+            done
+            [ -s "$_kf" ] && sort -u "$_kf" > "$_kf.tmp" && mv "$_kf.tmp" "$_kf"
+            printf "✅ Salvo.\n"; aliados_pausa ;;
+        x|X) rm -f "$_kf"; printf "✅ Removidos.\n"; aliados_pausa ;;
+    esac
+    unset _kf _kop _kl
+}
+alvos_menu() {
+    clear
+    printf "🎯 ALVOS\n\nClãs alvo (Torneio, Coliseu do clã, Altares):\n"
+    alvos_mostrar "$HOME/.twm/clas_alvo.txt"
+    printf "\nNomes prioritários no KING:\n"
+    if [ -s "$HOME/.twm/king_prio_nomes.txt" ]; then tr '_' ' ' < "$HOME/.twm/king_prio_nomes.txt" | sed 's/^/   • /'; else printf "   Nenhum nome.\n"; fi
+    printf "\n  1  editar clãs das batalhas\n  2  editar nomes do KING\n  0  voltar\n\nEscolha: "
+    read -r _am
+    case "$_am" in
+        1) alvos_lista "$HOME/.twm/clas_alvo.txt" "$HOME/.twm/alvos_nomes.txt" "Alvos das batalhas" ;;
+        2) alvos_king_nomes ;;
+    esac
 }
 
 show_menu() {

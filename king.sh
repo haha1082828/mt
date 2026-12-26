@@ -1,5 +1,7 @@
 # King: aliado e SOMENTE quem e do meu proprio cla (lista separada: king_cla.txt)
 al_king_carregar() {
+    echo 0 > "$TMP/king_trocas"
+    cp "$HOME/.twm/king_prio_nomes.txt" "$TMP/king_prio.txt" 2>/dev/null || rm -f "$TMP/king_prio.txt"
     [ -n "$CLD" ] || clan_id 2>/dev/null
     [ -n "$CLD" ] || { printf "King: nao identifiquei meu cla\n"; return 1; }
     : > "$TMP/king_cla.novo"
@@ -13,6 +15,18 @@ al_king_aliado() {
     [ -n "$_kn" ] && grep -q -x -F -- "$_kn" "$TMP/king_cla.txt" 2>/dev/null
 }
 
+# Prioridade no King: 0 = procurar outro alvo (ate 3 trocas seguidas)
+al_king_busca() {
+    [ -s "$TMP/king_prio.txt" ] || return 1
+    al_king_aliado && return 1
+    _kp=`cat USER 2>/dev/null`
+    [ -n "$_kp" ] || return 1
+    if grep -q -x -F -- "$_kp" "$TMP/king_prio.txt"; then echo 0 > "$TMP/king_trocas"; return 1; fi
+    _kt=`cat "$TMP/king_trocas" 2>/dev/null`
+    case "$_kt" in ''|*[!0-9]*) _kt=0 ;; esac
+    if [ "$_kt" -ge 3 ]; then echo 0 > "$TMP/king_trocas"; return 1; fi
+    echo $((_kt + 1)) > "$TMP/king_trocas"
+}
 king_fight() {
   cd "$TMP" || return 1
   LA=4
@@ -144,7 +158,8 @@ king_fight() {
              awk -v rhp="$RHP" -v enh="${_hp2at:-0}" 'BEGIN { exit !(rhp < enh) }' || \
              [ $(( _agora - _last_atk )) -ge "$LA" ] && \
              ! grep -q -o 'txt smpl grey' "$TMP/SRC" && \
-             al_king_aliado && [ -s ATKRND ]; then
+             al_king_aliado && [ -s ATKRND ] || \
+             { [ $(( _agora - _last_atk )) -ge "$LA" ] && ! grep -q -o 'txt smpl grey' "$TMP/SRC" && [ -s ATKRND ] && al_king_busca; }; then
             (
               run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/SRC"
             ) </dev/null > /dev/null 2>&1 &

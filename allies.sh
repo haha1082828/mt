@@ -324,8 +324,30 @@ al_apply() {
 
 # al_apply_saved: chamada pelo loop (tarefas_livres). Nao faz nada se nao houver
 # modo 5/6/7 configurado, ou se ja aplicou hoje nesta sessao.
+# Copia a configuracao central do menu [7] para esta conta (vale p/ conta nova)
+al_sincroniza_central() {
+    _sc="$HOME/.twm/aliados_central.txt"; _cfg="$TWM_ACC_DIR/config.cfg"
+    [ -s "$_sc" ] && [ -f "$_cfg" ] || return 0
+    _sm=`grep -E '^MODE=[567]$' "$_sc" | tail -n1 | cut -d= -f2`
+    [ -n "$_sm" ] || return 0
+    _si=""; [ "$_sm" = 5 ] || _si=`grep -E '^[0-9]+$' "$_sc" | sort -u`
+    _am_cfg=`grep -E '^ALLIES=' "$_cfg" | tail -n1 | cut -d= -f2`
+    _ai=`cat "$TWM_ACC_DIR/allies_clas.txt" 2>/dev/null`
+    if [ "$_am_cfg" != "$_sm" ] || [ "$_ai" != "$_si" ]; then
+        printf '%s\n' "$_si" > "$TWM_ACC_DIR/allies_clas.txt"
+        if grep -q '^ALLIES=' "$_cfg"; then
+            sed "s/^ALLIES=.*/ALLIES=$_sm/" "$_cfg" > "$_cfg.al" && cat "$_cfg.al" > "$_cfg"; rm -f "$_cfg.al"
+        else
+            printf '\nALLIES=%s\n' "$_sm" >> "$_cfg"
+        fi
+        rm -f "$TWM_ACC_DIR/allies_state" "$TWM_ACC_DIR/allies_try"
+    fi
+    unset _sc _cfg _sm _si _am_cfg _ai
+}
+
 al_apply_saved() {
     [ -n "$TWM_ACC_DIR" ] && [ -d "$TWM_ACC_DIR" ] && [ -n "$TMP" ] || return 0
+    al_sincroniza_central
     _as_mode=`grep -E '^ALLIES=' "$TWM_ACC_DIR/config.cfg" 2>/dev/null | tail -n1 | cut -d= -f2`
     case "$_as_mode" in 5|6|7) ;; *) return 0 ;; esac
 

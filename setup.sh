@@ -69,6 +69,58 @@ server_url()    { case "$1" in 1) echo "furiadetitas.net" ;; esac; }
 server_tag()    { case "$1" in 1) echo "BR" ;; esac; }
 server_scheme() { echo "https"; }
 
+# Menu dos clas alvo (independente dos aliados)
+alvos_menu() {
+    _af="$HOME/.twm/clas_alvo.txt"
+    mkdir -p "$HOME/.twm"
+    clear
+    printf "🎯 CLÃS ALVO (Torneio de clãs e Coliseu do clã)\n\n"
+    if [ -s "$_af" ]; then printf "Atuais: %s\n" "$(tr '\n' ' ' < "$_af")"; else printf "Nenhum clã alvo.\n"; fi
+    printf "\n  a  adicionar\n  r  reler membros\n  x  limpar todos\n  0  voltar\n\nEscolha: "
+    read -r _aop
+    case "$_aop" in
+        a|A)
+            printf "Cole os links dos clãs (/clan/NUMERO). Linha vazia para terminar:\n"
+            _araw=""
+            while IFS= read -r _al; do [ -z "$_al" ] && break; _araw="$_araw $_al"; done
+            _anv=`printf '%s\n' "$_araw" | aliados_extrai_clas`
+            if [ -z "$_anv" ]; then
+                printf "❌ Nenhum link válido. Nada mudou.\n"
+            else
+                { cat "$_af" 2>/dev/null; printf '%s\n' "$_anv"; } | grep -E '^[0-9]+$' | sort -u > "$_af.tmp" && mv "$_af.tmp" "$_af"
+                printf "✅ Alvos: %s\n" "$(tr '\n' ' ' < "$_af")"
+                printf "Agora use r para ler os membros.\n"
+            fi
+            aliados_pausa ;;
+        r|R)
+            if [ ! -s "$_af" ]; then
+                printf "❌ Nenhum clã alvo cadastrado.\n"
+            else
+                _an="$HOME/.twm/alvos_nomes.txt"; : > "$_an.novo"; _afalha=0
+                for _aid in `cat "$_af"`; do
+                    printf "🔎 clã %s: lendo membros...\n" "$_aid"
+                    aliados_membros_cla "$_aid" "$HOME/.twm/alvos_membros_$_aid.txt"
+                    if [ -s "$HOME/.twm/alvos_membros_$_aid.txt" ]; then
+                        cat "$HOME/.twm/alvos_membros_$_aid.txt" >> "$_an.novo"
+                    else
+                        _afalha=1
+                    fi
+                done
+                if [ "$_afalha" = 0 ]; then
+                    sort -u "$_an.novo" > "$_an"
+                    printf "✅ %s nomes salvos.\n" "$(grep -c . "$_an")"
+                else
+                    printf "❌ Um clã não foi lido. Mantive a lista anterior.\n"
+                fi
+                rm -f "$_an.novo"
+                unset _an _aid _afalha
+            fi
+            aliados_pausa ;;
+        x|X) rm -f "$_af" "$HOME/.twm/alvos_nomes.txt"; printf "✅ Clãs alvo removidos.\n"; aliados_pausa ;;
+    esac
+    unset _af _aop _araw _al _anv
+}
+
 show_menu() {
     clear
     _L="────────────────────────────────────────────────────────────────────"
@@ -86,6 +138,7 @@ show_menu() {
     printf " \033[1;92m[5] \033[0m  Iniciar 🤖\n"
     printf " \033[1;92m[6] \033[0m  Atualizar Script\n"
     printf " \033[1;92m[7] \033[0m  Aliados (clas aliados e lista)\n"
+    printf " \033[1;92m[8] \033[0m  Clas alvo\n"
     printf " \033[1;91m[0] \033[0m  Sair\n\n"
     printf " \033[1;92mDRAGONS \033[0m ▸ "
 }
@@ -745,6 +798,7 @@ while true; do
             ;;
         6) update_script ;;
         7) aliados_menu ;;
+        8) alvos_menu ;;
         0) printf "\nSaindo...\n"; exit 0 ;;
     esac
 done

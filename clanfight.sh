@@ -1,3 +1,28 @@
+# ── Clas alvo (Torneio de clas e Coliseu do cla). Separado dos aliados ──
+# IDs: ~/.twm/clas_alvo.txt   Nomes: $TMP/alvos.txt
+al_alvos_carregar() {
+    # so copia a lista gravada pela opcao "r" do menu; nao acessa o jogo
+    echo 0 > "$TMP/alvo_trocas"
+    if [ -s "$HOME/.twm/alvos_nomes.txt" ]; then
+        cp "$HOME/.twm/alvos_nomes.txt" "$TMP/alvos.txt"
+        printf "Alvos: %s nomes\n" "$(grep -c . "$TMP/alvos.txt")"
+    else
+        rm -f "$TMP/alvos.txt"
+    fi
+}
+# 0 = trocar de alvo. Aliado sempre troca; fora do cla alvo troca ate 3 vezes
+al_trocar() {
+    al_alvo_aliado "$1" && return 0
+    [ -s "$TMP/alvos.txt" ] || return 1
+    _av_nome=`grep -o -E '([[:upper:]][[:lower:]]{0,15}( [[:upper:]][[:lower:]]{0,13})?)[[:space:]][^[:alnum:]]s' "$1" 2>/dev/null | sed -n 's,\ [<]s,,;s,\ ,_,;2p'`
+    [ -n "$_av_nome" ] || return 1
+    if grep -q -x -F -- "$_av_nome" "$TMP/alvos.txt"; then echo 0 > "$TMP/alvo_trocas"; return 1; fi
+    _av_n=`cat "$TMP/alvo_trocas" 2>/dev/null`
+    case "$_av_n" in ''|*[!0-9]*) _av_n=0 ;; esac
+    if [ "$_av_n" -ge 3 ]; then echo 0 > "$TMP/alvo_trocas"; return 1; fi
+    echo $((_av_n + 1)) > "$TMP/alvo_trocas"
+}
+
 clanfight_fight() {
   cd "$TMP" || return 1
   LA=4
@@ -83,7 +108,7 @@ cf_access() {
          awk -v rhp="$(cat RHP)" -v enh="$(cat HP2)" 'BEGIN { exit !(rhp < enh) }' || \
          awk -v latk="$(($(date +%s) - $(cat last_atk)))" -v atktime="$LA" 'BEGIN { exit !(latk >= atktime) }' && \
          ! grep -q -o 'txt smpl grey' "$TMP/SRC" && \
-         [ -s ATKRND ] && al_alvo_aliado "$TMP/SRC"; then
+         [ -s ATKRND ] && al_trocar "$TMP/SRC"; then
       (
         run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/SRC"
       ) </dev/null > /dev/null 2>&1 &
@@ -117,6 +142,7 @@ cf_access() {
 }
 
 clanfight_start() {
+    al_alvos_carregar 2>/dev/null
   [ "${FUNC_clan_fight:-y}" = "y" ] || return 0
   cd "$TMP" || return 1
   case `date +%H:%M` in

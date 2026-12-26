@@ -91,7 +91,7 @@ altars_fight() {
          awk -v rhp="$(cat RHP)" -v enh="$(cat HP2)" 'BEGIN { exit !(rhp < enh) }' || \
          awk -v latk="$(($(date +%s) - $(cat last_atk)))" -v atktime="$LA" 'BEGIN { exit !(latk >= atktime) }' && \
          ! grep -q -o 'txt smpl grey' "$TMP/src.html" && \
-         [ -s ATKRND ] && al_alvo_aliado "$TMP/src.html"; then
+         [ -s ATKRND ] && al_trocar "$TMP/src.html"; then
       (
         run_curl_exec "${URL}$(cat ATKRND)" > "$TMP/src.html"
       ) </dev/null > /dev/null 2>&1 &
@@ -125,6 +125,7 @@ altars_fight() {
 }
 
 altars_start() {
+    al_alvos_carregar 2>/dev/null
   case `date +%H:%M` in
   (13:5[5-9]|20:5[5-9])
     fetch_page "/altars/?close=reward" "$TMP/src.html"

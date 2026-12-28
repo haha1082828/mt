@@ -390,34 +390,6 @@ func_trade() {
           _tr_disp2 _tr_ver _tr_f _tr_fn
 }
 
-use_blessing() {
-    [ "${FUNC_use_blessing:-y}" = "y" ] || return 1
-
-    fetch_page "/effshop/" "$TMP/EFFSHOP"
-    [ -s "$TMP/EFFSHOP" ] || return 1
-
-    _cl=`grep -o -E "/effshop/blessing/[?]r=[0-9]+" "$TMP/EFFSHOP" | sed -n 1p`
-    if [ -z "$_cl" ]; then
-        unset _cl
-        return 1
-    fi
-
-    _ouro=`grep -o -E "gold\.png' alt='g'/> ?[0-9][0-9.,']{0,14}[KMBkmb]?" "$TMP/EFFSHOP" | sed -E "s@.*/> ?@@" | head -n1`
-    _ouro=`valor_num "$_ouro"`
-    case "$_ouro" in ''|*[!0-9]*) _ouro=0 ;; esac
-
-    if [ "$_ouro" -lt "${FUNC_blessing_gold_min:-100}" ]; then
-        printf "Bencao: ouro insuficiente (%s)\n" "$_ouro"
-        unset _cl _ouro
-        return 1
-    fi
-
-    fetch_page "$_cl"
-    printf "Bencao comprada (%s ouro disponiveis)\n" "$_ouro"
-    unset _cl _ouro
-    return 0
-}
-
 # ---------------------------------------------------------------------------
 # Doacao de prata ao cla - UMA VEZ POR DIA
 # ---------------------------------------------------------------------------

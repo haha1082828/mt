@@ -27,7 +27,7 @@ clanfight_fight() {
   cd "$TMP" || return 1
   LA=4
   HPER=25
-  RPER=15
+  RPER=5
   
   rm -f "$TMP/FULL"
 

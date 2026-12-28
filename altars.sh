@@ -15,7 +15,7 @@ altars_fight() {
   apply_event altars
   LA=4
   echo "25" > HPER
-  echo "15" > RPER
+  echo "5" > RPER
   rm -f FULL
 
   cf_access() {
